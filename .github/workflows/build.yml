@@ -22,18 +22,30 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.19.x'
           channel: 'stable'
 
-      # ساخت امن پوشه و تنظیمات رسمی اندروید بدون تداخل با کدهای شما
-      - name: Generate Android Platform Files
+      # حل خودکار تمام مشکلات ساختار و فایل‌ها
+      - name: Auto Setup Clean Project
         run: |
-          flutter create temp_build --org com.signalpulse.app --project-name signal_pulse
-          cp -r temp_build/android ./
-          rm -rf temp_build
+          # ذخیره کردن فایل کدهای شما (main.dart)
+          mkdir -p /tmp/backup
+          if [ -f "lib/main.dart" ]; then
+            cp lib/main.dart /tmp/backup/main.dart
+          fi
 
-      - name: Get Dependencies
-        run: flutter pub get
+          # پاکسازی فایل‌های ناقص قبلی به جز پوشه گیت
+          find . -maxdepth 1 ! -name '.' ! -name '..' ! -name '.git' ! -name '.github' -exec rm -rf {} +
+
+          # ساخت پروژه استاندارد و کامل اندروید
+          flutter create . --org com.signalpulse.app --project-name signal_pulse
+
+          # اضافه کردن خودکار کتابخانه‌ها بدون مشکل فاصله‌گذاری YAML
+          flutter pub add http intl flutter_localizations --sdk=flutter
+
+          # بازگرداندن کد اصلی برنامه
+          if [ -f "/tmp/backup/main.dart" ]; then
+            cp /tmp/backup/main.dart lib/main.dart
+          fi
 
       - name: Build Android APK
         run: flutter build apk --release
@@ -42,14 +54,14 @@ jobs:
         run: |
           zip -r signal_pulse_project.zip . -x ".git/*" "build/*" ".dart_tool/*"
 
-      # آپلود فایل نصبی APK
+      # آپلود فایل نصبی نهایی
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SignalPulse-APK
           path: build/app/outputs/flutter-apk/app-release.apk
 
-      # آپلود فایل زیپ سورس‌کد
+      # آپلود فایل زیپ کامل پروژه
       - name: Upload Project ZIP
         uses: actions/upload-artifact@v4
         with:
