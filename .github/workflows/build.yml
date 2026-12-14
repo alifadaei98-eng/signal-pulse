@@ -25,9 +25,12 @@ jobs:
           flutter-version: '3.19.x'
           channel: 'stable'
 
-      # ساخت خودکار پوشه و کانفیگ‌های رسمی اندروید
-      - name: Create Flutter Project Skeleton
-        run: flutter create . --org com.signalpulse.app --project-name signal_pulse
+      # ساخت امن پوشه و تنظیمات رسمی اندروید بدون تداخل با کدهای شما
+      - name: Generate Android Platform Files
+        run: |
+          flutter create temp_build --org com.signalpulse.app --project-name signal_pulse
+          cp -r temp_build/android ./
+          rm -rf temp_build
 
       - name: Get Dependencies
         run: flutter pub get
@@ -39,12 +42,14 @@ jobs:
         run: |
           zip -r signal_pulse_project.zip . -x ".git/*" "build/*" ".dart_tool/*"
 
+      # آپلود فایل نصبی APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SignalPulse-APK
           path: build/app/outputs/flutter-apk/app-release.apk
 
+      # آپلود فایل زیپ سورس‌کد
       - name: Upload Project ZIP
         uses: actions/upload-artifact@v4
         with:
