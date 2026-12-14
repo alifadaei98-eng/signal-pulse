@@ -1,0 +1,50 @@
+name: Build APK and ZIP
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch: # امکان اجرای دستی با یک کلیک
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.19.x'
+          channel: 'stable'
+
+      - name: Get Dependencies
+        run: flutter pub get
+
+      - name: Build Android APK
+        run: flutter build apk --release
+
+      - name: Create ZIP of Project
+        run: |
+          zip -r signal_pulse_project.zip . -x ".git/*" "build/*" ".dart_tool/*"
+
+      # آپلود مستقیم فایل APK برای دانلود شما
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SignalPulse-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      # آپلود مستقیم فایل ZIP سورس‌کد پروژه برای دانلود شما
+      - name: Upload Project ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SignalPulse-Source-ZIP
+          path: signal_pulse_project.zip
